@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>robronix admin</title>
+<style>
+:root{--ink:#121212;--mute:#6b7280;--line:#e5e7eb;--accent:#0f766e;--red:#d92d20;--amb:#b45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:#f6f7f9;color:var(--ink);line-height:1.45}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header b{font-size:20px;margin-right:auto}
+header a,header button{color:#cbd5e1;background:none;border:0;cursor:pointer;font-size:14px;text-decoration:none}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:14px 24px 0}
+nav button{background:#fff;border:1px solid var(--line);padding:8px 16px;border-radius:6px 6px 0 0;cursor:pointer;font-size:14px}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:20px 24px;max-width:1200px;margin:0 auto}
+.panel{display:none}
+.panel.on{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.card b{display:block;font-size:26px}
+.card span{color:var(--mute);font-size:13px}
+h2{margin:6px 0 10px;font-size:20px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+th{background:#f3f4f6;text-align:left;position:sticky;top:0}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.wrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px;margin-bottom:18px}
+input,select,textarea,button.b{font-size:14px;padding:8px;border:1px solid #cbd5e1;border-radius:6px}
+button.b{background:var(--accent);color:#fff;border:0;cursor:pointer}
+button.b.g{background:#fff;color:var(--ink);border:1px solid #cbd5e1}
+button.b.r{background:var(--red)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.low{color:var(--red);font-weight:700}
+.warn{color:var(--amb)}
+.bar{height:16px;background:var(--accent);border-radius:3px;min-width:2px}
+.bars td{border:0;padding:4px 8px}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px;font-size:13px;margin-bottom:14px}
+#lock{position:fixed;inset:0;background:var(--ink);display:flex;align-items:center;justify-content:center;z-index:50}
+#lock div{background:#fff;padding:26px;border-radius:10px;width:min(360px,92%)}
+#lock input{width:100%;margin:10px 0}
+.tag{display:inline-block;background:#e5e7eb;border-radius:10px;padding:1px 8px;font-size:12px}
+.tag.d{background:#dcfce7}
+.tag.p{background:#fef3c7}
+.gridform{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.gridform label{font-size:13px;color:#374151}
+.gridform input,.gridform select{width:100%;margin-top:3px}
+</style>
+</head>
+<body>
+<div id="lock"><div>
+<h2 id="locktitle">admin login</h2>
+<p style="font-size:13px;color:#6b7280" id="lockinfo"></p>
+<input id="pass" type="password" placeholder="passcode">
+<button class="b" id="passbtn" style="width:100%">enter</button>
+<p id="lockmsg" style="color:#d92d20;font-size:13px"></p>
+</div></div>
+
+<header>
+<b>robronix admin</b>
+<a href="store.html">store</a>
+<a href="index.html">overview</a>
+<button id="logout">lock</button>
+</header>
+<nav id="tabs"></nav>
+
+<main>
+<div class="panel" id="p-dash">
+<div class="cards" id="cards"></div>
+<div class="note">orders and stock changes are saved in this browser only (localstorage). students place orders on their own phones, so their orders reach you as a whatsapp message. paste that message in the "log order" tab. use "backup" to export your data.</div>
+<h2>items to restock</h2>
+<div class="wrap"><table id="restock"></table></div>
+</div>
+
+<div class="panel" id="p-stock">
+<div class="tools">
+<input id="stockq" placeholder="search items">
+<select id="stockcat"></select>
+<button class="b" id="exportprod">download products.js with this stock</button>
+</div>
+<div class="wrap"><table id="stocktable"></table></div>
+</div>
+
+<div class="panel" id="p-demand">
+<div class="tools">
+<select id="demandmode"><option value="all">all orders</option><option value="delivered">delivered only</option></select>
+</div>
+<h2>units ordered per month</h2>
+<table class="bars" id="monthbars"></table>
+<h2>demand by item and month</h2>
+<div class="wrap"><table id="demandtable"></table></div>
+</div>
+
+<div class="panel" id="p-sem">
+<h2>students by semester</h2>
+<div class="wrap"><table id="semtable"></table></div>
+<h2>all student orders</h2>
+<div class="tools">
+<select id="semfilter"></select>
+<input id="semq" placeholder="search name, class or item">
+<button class="b g" id="anonall">remove names and phones from delivered orders</button>
+</div>
+<div class="wrap"><table id="ordertable"></table></div>
+</div>
+
+<div class="panel" id="p-log">
+<h2>log an order</h2>
+<p style="font-size:14px;color:#6b7280">paste the whatsapp message the student sent. it fills the form below, then you check it and save.</p>
+<textarea id="paste" rows="7" style="width:100%" placeholder="hi robronix, i want to order:&#10;2 x ttp223 touch sensor module (pkr 40)&#10;total: pkr 80&#10;name: ...&#10;class: ...&#10;semester: 3&#10;phone: ..."></textarea>
+<div class="tools"><button class="b" id="parsebtn">read message</button></div>
+<div class="gridform">
+<label>name<input id="lname"></label>
+<label>class<input id="lclass"></label>
+<label>semester<select id="lsem"></select></label>
+<label>phone<input id="lphone"></label>
+<label>date<input id="ldate" type="date"></label>
+<label>status<select id="lstatus"><option value="pending">pending</option><option value="delivered">delivered</option></select></label>
+</div>
+<h2>items</h2>
+<div id="litems"></div>
+<div class="tools">
+<select id="laddsel"></select>
+<input id="laddqty" type="number" min="1" value="1" style="width:80px">
+<button class="b g" id="laddbtn">add item</button>
+</div>
+<button class="b" id="savebtn">save order</button>
+<span id="logmsg" style="margin-left:10px;font-size:14px"></span>
+</div>
+
+<div class="panel" id="p-back">
+<h2>backup and settings</h2>
+<div class="tools">
+<button class="b" id="exportorders">download orders (json)</button>
+<input type="file" id="importfile" accept=".json">
+<button class="b g" id="importbtn">import orders</button>
+</div>
+<p style="font-size:14px;color:#6b7280">importing adds orders that are not already here.</p>
+<div class="tools">
+<button class="b r" id="wipe">delete all orders from this browser</button>
+<button class="b g" id="changepass">change passcode</button>
+</div>
+<div class="note">security: this page is static and the passcode only hides the screen on this browser. do not upload real student data to github. keep backups on your own device, and remove names and phones after handover as the project privacy plan says.</div>
+</div>
+</main>
+
+<script src="products.js"></script>
+<script>
+const keyorders = "rb_orders"
+const keystock = "rb_stock"
+const keypass = "rb_pass"
+const lowlimit = 3
+const monthnames = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"]
+const el = function(id){ return document.getElementById(id) }
+const fmt = function(n){ return "pkr " + Math.round(n).toLocaleString("en-US") }
+const esc = function(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] }) }
+const byid = function(id){ return products.find(function(p){ return p.id == id }) }
+
+function load(key, fallback){
+  try{
+    const v = localStorage.getItem(key)
+    return v ? JSON.parse(v) : fallback
+  }catch(e){ return fallback }
+}
+function save(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)) }catch(e){ alert("could not save in this browser") }
+}
+
+let orders = load(keyorders, [])
+let stockmap = load(keystock, {})
+let draft = []
+
+function stockof(p){ return stockmap[p.id] != null ? stockmap[p.id] : p.stock }
+
+async function hash(t){
+  if(window.crypto && crypto.subtle){
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rb:" + t))
+    return Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2, "0") }).join("")
+  }
+  let h = 5381
+  const s = "rb:" + t
+  for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
+  return "x" + h
+}
+
+async function unlock(){
+  const saved = load(keypass, null)
+  const val = el("pass").value
+  if(val.length < 6 && !saved){
+    el("lockmsg").textContent = "use at least 6 characters"
+    return
+  }
+  const h = await hash(val)
+  if(!saved){
+    save(keypass, h)
+  } else if(saved !== h){
+    el("lockmsg").textContent = "wrong passcode"
+    return
+  }
+  el("lock").style.display = "none"
+  el("pass").value = ""
+  render()
+}
+
+function initlock(){
+  const saved = load(keypass, null)
+  el("locktitle").textContent = saved ? "admin login" : "create a passcode"
+  el("lockinfo").textContent = saved ? "" : "first time here. choose a passcode (6+ characters) for this browser."
+  el("lock").style.display = "flex"
+}
+
+el("passbtn").addEventListener("click", unlock)
+el("pass").addEventListener("keydown", function(e){ if(e.key === "Enter") unlock() })
+el("logout").addEventListener("click", function(){ initlock() })
+el("changepass").addEventListener("click", function(){
+  try{ localStorage.removeItem(keypass) }catch(e){}
+  initlock()
+})
+
+const panels = [["dash","dashboard"],["stock","stock"],["demand","demand by month"],["sem","students by semester"],["log","log order"],["back","backup"]]
+function drawtabs(active){
+  const box = el("tabs")
+  box.innerHTML = ""
+  panels.forEach(function(p){
+    const b = document.createElement("button")
+    b.textContent = p[1]
+    if(p[0] === active) b.className = "on"
+    b.addEventListener("click", function(){ show(p[0]) })
+    box.appendChild(b)
+  })
+}
+function show(name){
+  panels.forEach(function(p){ el("p-" + p[0]).className = "panel" + (p[0] === name ? " on" : "") })
+  drawtabs(name)
+  render()
+}
+
+function monthkey(d){ return d.slice(0, 7) }
+function monthlabel(k){
+  const parts = k.split("-")
+  return monthnames[parseInt(parts[1], 10) - 1] + " " + parts[0]
+}
+function pendingqty(id){
+  let n = 0
+  orders.forEach(function(o){
+    if(o.status === "pending") o.items.forEach(function(it){ if(it.id == id) n += it.qty })
+  })
+  return n
+}
+function orderlist(mode){
+  return orders.filter(function(o){ return mode === "all" || o.status === "delivered" })
+}
+function monthsin(list){
+  const set = {}
+  list.forEach(function(o){ set[monthkey(o.date)] = 1 })
+  return Object.keys(set).sort()
+}
+
+function renderdash(){
+  let units = 0
+  let revenue = 0
+  let profit = 0
+  orders.forEach(function(o){
+    o.items.forEach(function(it){
+      const p = byid(it.id)
+      units += it.qty
+      if(o.status === "delivered" && p){
+        revenue += p.price * it.qty
+        if(p.cost != null) profit += (p.price - p.cost) * it.qty
+      }
+    })
+  })
+  const instock = products.filter(function(p){ return stockof(p) > 0 }).length
+  const low = products.filter(function(p){ return stockof(p) <= lowlimit }).length
+  const cards = [[orders.length, "orders logged"],[units, "units ordered"],[fmt(revenue), "delivered revenue"],[fmt(profit), "profit on known costs"],[instock + " / " + products.length, "items in stock"],[low, "low or empty"]]
+  el("cards").innerHTML = cards.map(function(c){ return '<div class="card"><b>' + esc(c[0]) + '</b><span>' + c[1] + '</span></div>' }).join("")
+  const rows = products.map(function(p){
+    const have = stockof(p)
+    const need = pendingqty(p.id)
+    return {p:p, have:have, need:need}
+  }).filter(function(r){ return r.have <= lowlimit || r.need > r.have })
+  let h = "<tr><th>item</th><th>in stock</th><th>pending orders</th><th>status</th></tr>"
+  rows.forEach(function(r){
+    const st = r.have === 0 ? '<span class="low">out of stock</span>' : (r.need > r.have ? '<span class="low">short by ' + (r.need - r.have) + '</span>' : '<span class="warn">low</span>')
+    h += "<tr><td>" + esc(r.p.name) + "</td><td>" + r.have + "</td><td>" + r.need + "</td><td>" + st + "</td></tr>"
+  })
+  if(rows.length === 0) h += '<tr><td colspan="4">nothing needs restocking</td></tr>'
+  el("restock").innerHTML = h
+}
+
+function renderstock(){
+  const q = el("stockq").value.trim().toLowerCase()
+  const c = el("stockcat").value
+  let h = "<tr><th>item</th><th>category</th><th>hall road cost</th><th>our price</th><th>profit</th><th>in stock</th></tr>"
+  products.filter(function(p){
+    return (c === "all" || p.cat === c) && (!q || p.name.indexOf(q) > -1)
+  }).forEach(function(p){
+    const have = stockof(p)
+    const profit = p.cost != null ? fmt(p.price - p.cost) : '<span class="warn">set cost</span>'
+    const cost = p.cost != null ? fmt(p.cost) : '<span class="warn">estimate</span>'
+    h += "<tr><td>" + esc(p.name) + "</td><td>" + esc(p.cat) + "</td><td>" + cost + "</td><td>" + fmt(p.price) + "</td><td>" + profit + '</td><td><input type="number" min="0" value="' + have + '" data-id="' + p.id + '" style="width:80px" class="' + (have <= lowlimit ? "low" : "") + '"></td></tr>'
+  })
+  el("stocktable").innerHTML = h
+  el("stocktable").querySelectorAll("input").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      stockmap[inp.getAttribute("data-id")] = Math.max(0, parseInt(inp.value, 10) || 0)
+      save(keystock, stockmap)
+    })
+  })
+}
+
+function renderdemand(){
+  const mode = el("demandmode").value
+  const list = orderlist(mode)
+  const months = monthsin(list)
+  const totals = {}
+  const peritem = {}
+  list.forEach(function(o){
+    const m = monthkey(o.date)
+    o.items.forEach(function(it){
+      totals[m] = (totals[m] || 0) + it.qty
+      peritem[it.id] = peritem[it.id] || {}
+      peritem[it.id][m] = (peritem[it.id][m] || 0) + it.qty
+    })
+  })
+  const max = Math.max.apply(null, months.map(function(m){ return totals[m] || 0 }).concat([1]))
+  let b = ""
+  months.forEach(function(m){
+    b += "<tr><td style='width:90px'>" + monthlabel(m) + "</td><td style='width:70%'><div class='bar' style='width:" + Math.round((totals[m] / max) * 100) + "%'></div></td><td>" + totals[m] + " units</td></tr>"
+  })
+  if(months.length === 0) b = "<tr><td>no orders logged yet</td></tr>"
+  el("monthbars").innerHTML = b
+  let h = "<tr><th>item</th>" + months.map(function(m){ return "<th>" + monthlabel(m) + "</th>" }).join("") + "<th>total</th><th>avg per month</th><th>in stock</th></tr>"
+  const ids = Object.keys(peritem).sort(function(a, c2){
+    const ta = Object.keys(peritem[a]).reduce(function(s, k){ return s + peritem[a][k] }, 0)
+    const tc = Object.keys(peritem[c2]).reduce(function(s, k){ return s + peritem[c2][k] }, 0)
+    return tc - ta
+  })
+  ids.forEach(function(id){
+    const p = byid(id)
+    if(!p) return
+    let total = 0
+    let cells = ""
+    months.forEach(function(m){
+      const v = peritem[id][m] || 0
+      total += v
+      cells += "<td>" + (v || "-") + "</td>"
+    })
+    const avg = total / Math.max(months.length, 1)
+    const have = stockof(p)
+    const cls = have < avg ? "low" : ""
+    h += "<tr><td>" + esc(p.name) + "</td>" + cells + "<td>" + total + "</td><td>" + avg.toFixed(1) + "</td><td class='" + cls + "'>" + have + "</td></tr>"
+  })
+  if(ids.length === 0) h += "<tr><td>no data</td></tr>"
+  el("demandtable").innerHTML = h
+}
+
+function ordersummary(o){
+  return o.items.map(function(it){
+    const p = byid(it.id)
+    return it.qty + " x " + (p ? p.name : "item " + it.id)
+  }).join(", ")
+}
+
+function rendersem(){
+  const stats = {}
+  for(let s = 1; s <= 8; s++) stats[s] = {orders:0, people:{}, revenue:0, items:{}}
+  orders.forEach(function(o){
+    const st = stats[o.semester]
+    if(!st) return
+    st.orders++
+    st.people[(o.name || "") + "|" + (o.phone || "") + "|" + o.id] = 1
+    o.items.forEach(function(it){
+      const p = byid(it.id)
+      if(p) st.revenue += p.price * it.qty
+      st.items[it.id] = (st.items[it.id] || 0) + it.qty
+    })
+  })
+  let h = "<tr><th>semester</th><th>orders</th><th>revenue</th><th>top items</th></tr>"
+  for(let s = 1; s <= 8; s++){
+    const st = stats[s]
+    const top = Object.keys(st.items).sort(function(a, c){ return st.items[c] - st.items[a] }).slice(0, 3).map(function(id){
+      const p = byid(id)
+      return (p ? esc(p.name) : id) + " (" + st.items[id] + ")"
+    }).join(", ")
+    h += "<tr><td>semester " + s + "</td><td>" + st.orders + "</td><td>" + fmt(st.revenue) + "</td><td>" + (top || "-") + "</td></tr>"
+  }
+  el("semtable").innerHTML = h
+
+  const f = el("semfilter").value
+  const q = el("semq").value.trim().toLowerCase()
+  let t = "<tr><th>date</th><th>name</th><th>class</th><th>sem</th><th>phone</th><th>items</th><th>total</th><th>status</th><th></th></tr>"
+  orders.slice().sort(function(a, c){ return c.date.localeCompare(a.date) }).filter(function(o){
+    const okf = f === "all" || String(o.semester) === f
+    const hay = ((o.name || "") + " " + (o.cls || "") + " " + ordersummary(o)).toLowerCase()
+    return okf && (!q || hay.indexOf(q) > -1)
+  }).forEach(function(o){
+    const total = o.items.reduce(function(s, it){ const p = byid(it.id); return s + (p ? p.price * it.qty : 0) }, 0)
+    const st = o.status === "delivered" ? '<span class="tag d">delivered</span>' : '<span class="tag p">pending</span>'
+    const act = (o.status === "pending" ? '<button class="b g" data-a="deliver" data-id="' + o.id + '">mark delivered</button> ' : "") +
+      '<button class="b g" data-a="anon" data-id="' + o.id + '">remove contact</button> <button class="b g" data-a="del" data-id="' + o.id + '">delete</button>'
+    t += "<tr><td>" + esc(o.date) + "</td><td>" + (o.name ? esc(o.name) : "<i>removed</i>") + "</td><td>" + esc(o.cls) + "</td><td>" + esc(o.semester) + "</td><td>" + (o.phone ? esc(o.phone) : "<i>removed</i>") + "</td><td>" + esc(ordersummary(o)) + "</td><td>" + fmt(total) + "</td><td>" + st + "</td><td>" + act + "</td></tr>"
+  })
+  el("ordertable").innerHTML = t
+  el("ordertable").querySelectorAll("button").forEach(function(btn){
+    btn.addEventListener("click", function(){ rowaction(btn.getAttribute("data-a"), btn.getAttribute("data-id")) })
+  })
+}
+
+function rowaction(a, id){
+  const o = orders.find(function(x){ return x.id === id })
+  if(!o) return
+  if(a === "deliver"){
+    o.status = "delivered"
+    o.items.forEach(function(it){
+      const p = byid(it.id)
+      if(p) stockmap[p.id] = Math.max(0, stockof(p) - it.qty)
+    })
+    save(keystock, stockmap)
+  }
+  if(a === "anon"){
+    o.name = ""
+    o.phone = ""
+  }
+  if(a === "del"){
+    if(!confirm("delete this order?")) return
+    orders = orders.filter(function(x){ return x.id !== id })
+  }
+  save(keyorders, orders)
+  render()
+}
+
+el("anonall").addEventListener("click", function(){
+  if(!confirm("remove names and phones from all delivered orders? semester, items and month stay.")) return
+  orders.forEach(function(o){ if(o.status === "delivered"){ o.name = ""; o.phone = "" } })
+  save(keyorders, orders)
+  render()
+})
+
+function drawdraft(){
+  const box = el("litems")
+  box.innerHTML = ""
+  if(draft.length === 0) box.innerHTML = '<p style="color:#6b7280;font-size:14px">no items yet</p>'
+  draft.forEach(function(it, i){
+    const p = byid(it.id)
+    const d = document.createElement("div")
+    d.className = "tools"
+    d.innerHTML = "<span>" + it.qty + " x " + esc(p ? p.name : it.id) + "</span>"
+    const rm = document.createElement("button")
+    rm.className = "b g"
+    rm.textContent = "remove"
+    rm.addEventListener("click", function(){ draft.splice(i, 1); drawdraft() })
+    d.appendChild(rm)
+    box.appendChild(d)
+  })
+}
+
+el("laddbtn").addEventListener("click", function(){
+  const id = el("laddsel").value
+  const qty = parseInt(el("laddqty").value, 10) || 1
+  const ex = draft.find(function(x){ return x.id == id })
+  if(ex) ex.qty += qty
+  else draft.push({id: parseInt(id, 10), qty: qty})
+  drawdraft()
+})
+
+el("parsebtn").addEventListener("click", function(){
+  const text = el("paste").value
+  const get = function(label){
+    const m = text.match(new RegExp("^" + label + ":\\s*(.*)$", "mi"))
+    return m ? m[1].trim() : ""
+  }
+  el("lname").value = get("name")
+  el("lclass").value = get("class")
+  el("lphone").value = get("phone")
+  const sem = parseInt(get("semester"), 10)
+  if(sem >= 1 && sem <= 8) el("lsem").value = String(sem)
+  draft = []
+  const missed = []
+  text.split("\n").forEach(function(line){
+    const m = line.match(/^\s*(\d+)\s*x\s*(.+?)\s*\(pkr/i)
+    if(!m) return
+    const name = m[2].trim().toLowerCase()
+    const p = products.find(function(x){ return x.name === name })
+    if(p) draft.push({id: p.id, qty: parseInt(m[1], 10)})
+    else missed.push(m[2])
+  })
+  drawdraft()
+  el("logmsg").textContent = missed.length ? "could not match: " + missed.join(", ") : "message read, check and save"
+})
+
+el("savebtn").addEventListener("click", function(){
+  if(draft.length === 0){
+    el("logmsg").textContent = "add at least one item"
+    return
+  }
+  const date = el("ldate").value || new Date().toISOString().slice(0, 10)
+  const o = {
+    id: "o" + Date.now() + Math.floor(Math.random() * 1000),
+    date: date,
+    name: el("lname").value.trim(),
+    cls: el("lclass").value.trim(),
+    semester: parseInt(el("lsem").value, 10),
+    phone: el("lphone").value.trim(),
+    items: draft.slice(),
+    status: el("lstatus").value
+  }
+  if(o.status === "delivered"){
+    o.items.forEach(function(it){
+      const p = byid(it.id)
+      if(p) stockmap[p.id] = Math.max(0, stockof(p) - it.qty)
+    })
+    save(keystock, stockmap)
+  }
+  orders.push(o)
+  save(keyorders, orders)
+  draft = []
+  el("paste").value = ""
+  el("lname").value = ""
+  el("lclass").value = ""
+  el("lphone").value = ""
+  drawdraft()
+  el("logmsg").textContent = "order saved"
+})
+
+function download(name, text, type){
+  const blob = new Blob([text], {type: type})
+  const a = document.createElement("a")
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+}
+
+el("exportprod").addEventListener("click", function(){
+  const out = products.map(function(p){
+    const c = Object.assign({}, p)
+    c.stock = stockof(p)
+    return "  " + JSON.stringify(c)
+  })
+  download("products.js", "const products = [\n" + out.join(",\n") + "\n]\n", "text/javascript")
+})
+el("exportorders").addEventListener("click", function(){
+  download("robronix-orders.json", JSON.stringify(orders, null, 2), "application/json")
+})
+el("importbtn").addEventListener("click", function(){
+  const f = el("importfile").files[0]
+  if(!f){ alert("choose a json file first"); return }
+  const r = new FileReader()
+  r.onload = function(){
+    try{
+      const list = JSON.parse(r.result)
+      const have = {}
+      orders.forEach(function(o){ have[o.id] = 1 })
+      let added = 0
+      list.forEach(function(o){
+        if(o && o.id && o.items && !have[o.id]){ orders.push(o); added++ }
+      })
+      save(keyorders, orders)
+      alert(added + " orders added")
+      render()
+    }catch(e){ alert("that file could not be read") }
+  }
+  r.readAsText(f)
+})
+el("wipe").addEventListener("click", function(){
+  if(!confirm("delete every order saved in this browser?")) return
+  orders = []
+  save(keyorders, orders)
+  render()
+})
+
+function fillselects(){
+  const cats = ["all"]
+  products.forEach(function(p){ if(cats.indexOf(p.cat) < 0) cats.push(p.cat) })
+  el("stockcat").innerHTML = cats.map(function(c){ return "<option>" + c + "</option>" }).join("")
+  el("laddsel").innerHTML = products.map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + "</option>" }).join("")
+  let sems = ""
+  for(let s = 1; s <= 8; s++) sems += "<option>" + s + "</option>"
+  el("lsem").innerHTML = sems
+  el("semfilter").innerHTML = '<option value="all">all semesters</option>' + sems.replace(/<option>(\d)<\/option>/g, '<option value="$1">semester $1</option>')
+  el("ldate").value = new Date().toISOString().slice(0, 10)
+}
+
+function render(){
+  renderdash()
+  renderstock()
+  renderdemand()
+  rendersem()
+}
+
+["stockq", "stockcat", "demandmode", "semfilter", "semq"].forEach(function(id){
+  el(id).addEventListener("input", render)
+})
+
+fillselects()
+drawtabs("dash")
+show("dash")
+drawdraft()
+initlock()
+</script>
+</body>
+</html>
